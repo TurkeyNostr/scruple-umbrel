@@ -7,7 +7,7 @@ version: "3.7"
 
 services:
   app:
-    image: ghcr.io/turkeynostr/scruple:latest@sha256:5592de0abb87ecf872d91a5e5a6ff1a9d8e1828752923fa5a3fefc74fbb4a7fe
+    image: ghcr.io/turkeynostr/scruple:latest@sha256:b25246f5c4faf18069b585ef8ae3d9579e2a6ebd2f93c3070343a1eaccbae2da
     # Starts as root BY DESIGN: the entrypoint chowns the data volume, then
     # drops to the unprivileged `scruple` (uid 1000) for every runtime
     # process. This works regardless of how the host owns the volume —
