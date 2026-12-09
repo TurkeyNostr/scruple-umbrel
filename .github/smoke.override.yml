@@ -1,0 +1,10 @@
+# CI-only override for the Actions smoke test: pins the default network
+# subnet so the fixed container IP from docker-compose.yml is valid.
+# NEVER used on Umbrel — umbreld assigns app networks and IPs itself.
+services:
+  app: {}
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

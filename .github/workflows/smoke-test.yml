@@ -30,7 +30,7 @@ jobs:
       - name: Start the app (as umbreld would)
         run: |
           export APP_DATA_DIR=$PWD/data APP_SCRUPLE_IP=172.28.0.10
-          docker compose up -d
+          docker compose -f docker-compose.yml -f .github/smoke.override.yml up -d
           docker compose ps
 
       - name: First-run form renders, rejects bad input
