@@ -1,0 +1,85 @@
+name: Smoke Test
+
+# Installs the pinned image exactly the way umbrelOS would (compose, user
+# 1000:1000, app-data volume, first-run form) and exercises the flows a
+# tester hits: form renders, bad input rejected, chosen login saves, the
+# app restarts itself into the real GUI, BasicAuth accepts the chosen
+# credentials, node + LAN gateway come up.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate compose + manifest
+        run: |
+          APP_DATA_DIR=./data APP_SCRUPLE_IP=172.28.0.10 docker compose config > /dev/null
+          python3 -c "import yaml; yaml.safe_load(open('umbrel-app.yml')); print('umbrel-app.yml: YAML OK')"
+
+      - name: Prepare app-data volume (umbreld-equivalent ownership)
+        run: |
+          sudo mkdir -p data
+          sudo chown 1000:1000 data
+
+      - name: Start the app (as umbreld would)
+        run: |
+          export APP_DATA_DIR=$PWD/data APP_SCRUPLE_IP=172.28.0.10
+          docker compose up -d
+          docker compose ps
+
+      - name: First-run form renders, rejects bad input
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:6901/ > /tmp/form.html && break
+            sleep 2
+          done
+          grep -q 'Scruple — first-time setup' /tmp/form.html
+          echo "form renders OK"
+
+          code=$(curl -s -o /tmp/bad.html -w '%{http_code}' -d 'user=sc&password=abc123&confirm=zzz' http://127.0.0.1:6901/)
+          [ "$code" = 400 ] && grep -q 'Passwords do not match' /tmp/bad.html
+          [ ! -e data/data/mainnet/webui-credentials.txt ]
+          echo "bad input rejected, no credential file written"
+
+      - name: Choose a login — app must restart itself into the GUI
+        run: |
+          curl -sf -d 'user=tester&password=TestPass123&confirm=TestPass123' http://127.0.0.1:6901/ | grep -q 'Login saved'
+          grep -q 'password: TestPass123' data/data/mainnet/webui-credentials.txt
+          echo "login saved to volume"
+
+          # setup server exits 0 -> restart policy brings the real GUI up
+          for i in $(seq 1 60); do
+            sleep 2
+            if curl -sf http://127.0.0.1:6901/ > /tmp/gui.html; then
+              grep -q 'KasmVNC' /tmp/gui.html && break
+            fi
+          done
+          grep -q 'KasmVNC' /tmp/gui.html || { docker compose logs app | tail -60; exit 1; }
+          echo "real GUI is up after the save-restart"
+
+      - name: Chosen credentials accepted, anonymous rejected
+        run: |
+          code_anon=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6901/)
+          code_auth=$(curl -s -o /dev/null -w '%{http_code}' -u 'tester:TestPass123' http://127.0.0.1:6901/)
+          echo "anon=$code_anon auth=$code_auth"
+          [ "$code_anon" = 401 ]
+          [ "$code_auth" = 200 ]
+
+      - name: Node and LAN gateway alive
+        run: |
+          logs=$(docker compose logs app)
+          echo "$logs" | grep -q 'kasmpasswd rc=0'
+          echo "$logs" | grep -qE '\[rpc\] listening|cookie auth'
+          curl -sf http://127.0.0.1:18339/ > /dev/null || curl -s http://127.0.0.1:18339/ | grep -qi 'method\|proxy\|scruple'
+          echo "node + gateway OK"
+          docker compose logs app | grep '\[diag\]' | tail -20
+
+      - name: Summary
+        if: always()
+        run: docker compose logs app | tail -40 || true
