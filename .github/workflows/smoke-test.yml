@@ -50,10 +50,12 @@ jobs:
           grep -q 'password: TestPass123' data/data/mainnet/webui-credentials.txt
           echo "login saved to volume"
 
-          # setup server exits 0 -> restart policy brings the real GUI up
+          # setup server exits 0 -> restart policy brings the real GUI up.
+          # NOTE: authenticate — the GUI answers 401 to anonymous by design, so an
+          # unauthenticated probe can never confirm the GUI is up.
           for i in $(seq 1 60); do
             sleep 2
-            if curl -sf http://127.0.0.1:6901/ > /tmp/gui.html; then
+            if curl -s -u "$TEST_USER:$TEST_PASS" http://127.0.0.1:6901/ > /tmp/gui.html; then
               grep -q 'KasmVNC' /tmp/gui.html && break
             fi
           done
