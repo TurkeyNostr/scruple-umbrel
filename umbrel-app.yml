@@ -1,0 +1,34 @@
+manifestVersion: 1
+id: scruple
+category: bitcoin
+name: Scruple
+version: "0.1.0"
+tagline: Self-hosted post-quantum node, wallet and solo miner
+description: >-
+  Run your own Scruple (XSL) node with the full wallet GUI streamed to your
+  browser — no desktop install, no third-party wallet server.
+
+  Scruple is a post-quantum cryptocurrency: SQIsign signatures and RandomX
+  proof-of-work. This app runs the complete node, encrypts wallets on disk,
+  and lets you create, recover, send and mine from the browser-streamed GUI.
+  Optional LAN mining gateway lets other machines on your network contribute
+  hashrate to your own wallet without exposing your RPC cookie.
+
+  Your wallets live on this device. Your web login is chosen by you on first
+  open — nothing is auto-generated. Backup means your 24-word seed phrase:
+  write it down and keep it offline.
+releaseNotes: >-
+  First release for Umbrel: x86_64 only. Node + wallet GUI streamed to the
+  browser, solo mining built in, LAN mining gateway on port 18339.
+developer: TurkeyNostr
+website: https://github.com/TurkeyNostr/scruple-startos
+dependencies: []
+repo: https://github.com/TurkeyNostr/scruple-startos
+support: https://github.com/TurkeyNostr/scruple-startos/issues
+port: 6901
+gallery: []
+path: ""
+defaultUsername: ""
+defaultPassword: ""
+submitter: TurkeyNostr
+submission: https://github.com/TurkeyNostr/scruple-umbrel

@@ -1,0 +1,40 @@
+# Scruple for Umbrel — x86_64 only.
+# The image is the SAME container the StartOS package ships (node + wallet +
+# KasmVNC-streamed GUI + LAN mining gateway), published to ghcr.io.
+# PIN: replace :latest with the @sha256 digest of the published image
+# before any real store listing (see README, "Pinning").
+version: "3.7"
+
+services:
+  app:
+    image: ghcr.io/turkeynostr/scruple:latest
+    user: "1000:1000"
+    init: true
+    # unless-stopped, NOT on-failure: the first-run credential form exits 0
+    # after a successful POST so the real GUI starts on the next run.
+    restart: unless-stopped
+    stop_grace_period: 1m
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:6901/"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
+    environment:
+      SCRUPLE_NETWORK: mainnet
+      # First-run browser form: user picks their own web login (nothing
+      # auto-generated). Ignored once a credential file exists on the volume.
+      SCRUPLE_SETUP_FORM: "1"
+      # Storage mode: full | prune | txindex
+      SCRUPLE_MODE: "full"
+      # LAN mining gateway (allowlist RPC proxy on 18339). Ships off.
+      SCRUPLE_LAN_POOL: "0"
+    # LAN mining gateway for miners on your network (GUI itself is proxied by
+    # umbreld on `port` from umbrel-app.yml — Tor + LAN — no publish needed).
+    ports:
+      - "18339:18339"
+    networks:
+      default:
+        ipv4_address: $APP_SCRUPLE_IP
