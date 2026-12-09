@@ -20,14 +20,14 @@ jobs:
       - name: Validate compose + manifest
         run: |
           APP_DATA_DIR=./data APP_SCRUPLE_IP=172.28.0.10 docker compose config > /dev/null
-          python3 -c "import yaml; yaml.safe_load(open('umbrel-app.yml')); print('umbrel-app.yml: YAML OK')"
+          python3 -c "import yaml; yaml.safe_load(open('scruple/umbrel-app.yml')); print('umbrel-app.yml: YAML OK')"
 
       - name: Start the app (as umbreld would)
         # Deliberately NO pre-chown: the app-data dir comes up root-owned,
         # exactly the case the entrypoint's root->runuser flow exists for.
         run: |
           export APP_DATA_DIR=$PWD/data APP_SCRUPLE_IP=172.28.0.10
-          docker compose -f docker-compose.yml -f .github/smoke.override.yml up -d
+          docker compose -f scruple/docker-compose.yml -f .github/smoke.override.yml up -d
           docker compose ps
 
       - name: First-run form renders, rejects bad input

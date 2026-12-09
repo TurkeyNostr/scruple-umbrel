@@ -1,6 +1,7 @@
 manifestVersion: 1
 id: scruple
 category: bitcoin
+icon: https://raw.githubusercontent.com/TurkeyNostr/scruple-umbrel/master/scruple/icon.svg
 name: Scruple
 version: "0.1.0"
 tagline: Self-hosted post-quantum node, wallet and solo miner

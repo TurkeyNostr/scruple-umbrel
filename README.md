@@ -47,10 +47,17 @@ Node RPC stays cookie-authenticated on loopback (`127.0.0.1:18332`); the cookie 
 ## Installation & First Run
 
 ```bash
-# Install from a third-party store URL (Settings > App Store in the Umbrel dashboard),
-# or run the compose file directly on a bare umbrelOS box:
-docker compose up -d
+# Bare umbrelOS box (no store):
+cd scruple && docker compose up -d
 ```
+
+**Or install it as a proper app:** this repo is a complete Umbrel **community app store** (root `umbrel-app-store.yml` + `scruple/` app package). In umbrelOS: *Settings → App Store → Add Store* and enter:
+
+```
+https://github.com/TurkeyNostr/scruple-umbrel
+```
+
+"Scruple App Store" then appears alongside the official store — install and update Scruple like any first-party app, no review queue, updates ship whenever we push a new manifest version here.
 
 1. Open the app's web page — you get the **first-time setup form**. Choose your own username and password; saving restarts the app and the wallet GUI appears
 2. In the GUI: *Create New Wallet* (shows the 24-word recovery phrase exactly once — write it down) or *Import 24-Word Phrase*, then set a passphrase to encrypt it at rest
