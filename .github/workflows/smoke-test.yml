@@ -75,9 +75,18 @@ jobs:
 
       - name: Node and LAN gateway alive
         run: |
-          logs=$(docker compose logs app)
-          echo "$logs" | grep -q 'kasmpasswd rc=0'
-          echo "$logs" | grep -qE '\[rpc\] listening|cookie auth'
+          # The node boots WITH the GUI and emits its rpc line a beat later —
+          # poll rather than assert instantly (step 8 raced it at 1s old).
+          ok=""
+          for i in $(seq 1 45); do
+            logs=$(docker compose logs app)
+            if echo "$logs" | grep -q 'kasmpasswd rc=0' \
+               && echo "$logs" | grep -qE '\[rpc\] listening|cookie auth'; then
+              ok=1; break
+            fi
+            sleep 2
+          done
+          [ -n "$ok" ] || { docker compose logs app | tail -60; exit 1; }
           curl -sf http://127.0.0.1:18339/ > /dev/null || curl -s http://127.0.0.1:18339/ | grep -qi 'method\|proxy\|scruple'
           echo "node + gateway OK"
           docker compose logs app | grep '\[diag\]' | tail -20
