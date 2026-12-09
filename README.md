@@ -1,43 +1,101 @@
-# Scruple for Umbrel (x86_64)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./scruple-logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./scruple-logo.svg" />
+    <img alt="Scruple (XSL / ℈) on Umbrel" src="./scruple-logo.svg" width="320" />
+  </picture>
+</p>
 
-Self-hosted Scruple (XSL) node, wallet and solo miner for [Umbrel](https://umbrel.com) —
-the same container image that ships in the [StartOS package](https://github.com/TurkeyNostr/scruple-startos),
-published to `ghcr.io/turkeynostr/scruple`.
+<p align="center">
+  <strong>Self-hosted Scruple full node, encrypted wallet, and browser-streamed desktop GUI — as an Umbrel app.</strong>
+</p>
 
-**x86_64 only** (Umbrel Home, umbrelOS on mini-PCs). RandomX mining wants real CPU and RAM (~2 GB
-on top of node + GUI); Raspberry Pi users are not supported.
+<p align="center">
+  <a href="https://github.com/TurkeyNostr/scruple-startos/actions/workflows/docker-publish.yml"><img src="https://github.com/TurkeyNostr/scruple-startos/actions/workflows/docker-publish.yml/badge.svg" alt="Image Status" /></a>
+  <a href="https://github.com/TurkeyNostr/scruple-startos/pkgs/container/scruple"><img src="https://img.shields.io/badge/image-ghcr.io%2Fturkeynostr%2Fscruple-2496ED.svg" alt="Image: ghcr.io" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="https://github.com/scruple-money/scruple"><img src="https://img.shields.io/badge/upstream-pinned%20commit-78A47B.svg" alt="Pinned upstream" /></a>
+  <img src="https://img.shields.io/badge/arch-x86__64-critical.svg" alt="x86_64 only" />
+</p>
 
-## First run
+<p align="center">
+  <a href="https://github.com/scruple-money/scruple">Upstream</a> ·
+  <a href="https://scruple.money">Website</a> ·
+  <a href="https://scruple.money/whitepaper/">Whitepaper</a> ·
+  <a href="https://github.com/TurkeyNostr/scruple-startos">StartOS version</a> ·
+  <a href="#lan-mining">LAN Mining</a>
+</p>
 
-1. Install the app. Open its web page — you get a **first-time setup form**.
-2. Choose your own username and password (nothing is auto-generated). Saving restarts the app
-   and the wallet GUI appears.
-3. Use the GUI: create a new wallet or recover from a 24-word phrase, send, receive, mine.
-4. **Back up your seed phrase on paper.** Umbrel has no per-app backup system — the seed phrase
-   is the only way to recover a wallet.
+---
 
-## LAN mining gateway
+- **App:** single container (`ghcr.io/turkeynostr/scruple`) · `x86_64` only — Umbrel Home and umbrelOS on mini-PCs (RandomX mining wants real CPU and RAM; Raspberry Pi is not supported)
+- **Upstream:** [scruple-money/scruple](https://github.com/scruple-money/scruple) built from a **pinned commit** — never a moving HEAD; bumps reviewed per-diff
+- **Network:** `mainnet` (single-network data directory)
+- **Wallet:** always encrypted (Argon2id + ChaCha20-Poly1305) — the package refuses unencrypted wallet creation
 
-Miners on your network can point at this device on port **18339**:
+---
 
+## Architecture
+
+The same container image that ships in the [StartOS package](https://github.com/TurkeyNostr/scruple-startos), running:
+
+1. `scruple-gui` under KasmVNC + openbox — the real desktop wallet GUI (embedded full node + wallet + RandomX miner), streamed to your browser through Umbrel's Tor and LAN interfaces. The web session is password-protected with **a login you choose yourself on first open** (a first-run form — nothing is auto-generated) and syncs the clipboard in both directions.
+2. A **LAN mining gateway** (`:18339`) — an allowlisted JSON-RPC proxy so other machines on your network can mine against this node with the stock upstream headless miner (see [LAN Mining](#lan-mining))
+
+Node RPC stays cookie-authenticated on loopback (`127.0.0.1:18332`); the cookie and the encrypted wallet live on the app's data volume and never leave the device.
+
+## Installation & First Run
+
+```bash
+# Install from a third-party store URL (Settings > App Store in the Umbrel dashboard),
+# or run the compose file directly on a bare umbrelOS box:
+docker compose up -d
 ```
-scruple mine --continuous --rpc <umbrel-ip>:18339 --to <your-xsl-address> --threads 2
+
+1. Open the app's web page — you get the **first-time setup form**. Choose your own username and password; saving restarts the app and the wallet GUI appears
+2. In the GUI: *Create New Wallet* (shows the 24-word recovery phrase exactly once — write it down) or *Import 24-Word Phrase*, then set a passphrase to encrypt it at rest
+3. **Back up your seed phrase on paper.** Umbrel has no per-app backup system — **the mnemonic is the only real backup**
+
+## LAN Mining
+
+Turn every idle machine on your LAN into a miner pointed at your Umbrel box — fully local, no shares, no fees, no third party, no patched binaries:
+
+```bash
+# 1. In the compose file: set SCRUPLE_LAN_POOL=1 and restart the app (ships OFF)
+# 2. On any machine on your network (stock upstream CLI):
+scruple mine \
+  --continuous \
+  --rpc <umbrel-ip>:18339 \
+  --to <xsl1-address> \
+  --threads 8 \
+  --full-mem
 ```
 
-The gateway is an allowlist RPC proxy: it forwards only block-template traffic, injects the
-node's `.cookie` server-side, and never hands your RPC credentials to miners. It ships **off**;
-enable it via the `SCRUPLE_LAN_POOL` environment variable in the compose file.
+The gateway is an **allowlist proxy**: LAN miners may only call `info`, `get_block_template`, and `submit_block`. The node's `.cookie` is injected server-side and never handed out. Each miner pulls its own block template (its own coinbase — miners never collide) and found blocks pay out **straight to the `--to` address you give each machine**. Full-memory mode needs ~2 GB RAM per mining machine; drop `--full-mem` on small devices (~256 MB).
 
-## Pool mining
+The GUI's own mining settings beyond this gateway are upstream Scruple's; this package configures none of them and recommends none.
 
-None is configured and none is recommended by this package. The GUI's own mining settings are
-upstream Scruple's; whatever you point them at is your choice.
+## Health Checks
+
+The app reports ready when the KasmVNC web interface (`:6901`) answers. Until a login is set, the web interface shows the first-run setup form instead of the GUI.
+
+## Backups & Restore
+
+Umbrel does not back up app volumes. Your wallets live entirely in the app's data directory, encrypted at rest — but **the mnemonic is the only real backup**. A lost device or a deleted app means restore-from-seed-phrase, nothing else.
+
+## Limitations & Differences
+
+- Scruple is brand-new, unaudited alpha software. The crypto-critical dependencies (`sqisign-rs`, `randomx-rs`) have no known audits; SQIsign is a NIST Round-3 candidate, not a finalized standard. One DNS seed, one author, near-zero peer network.
+- Treat it as experimental. Coffee-money amounts only.
+- The GUI is streamed (a desktop in a browser tab), not a native web app — expect VNC-like feel and bandwidth usage.
+- No app-store backup integration (unlike the [StartOS version](https://github.com/TurkeyNostr/scruple-startos)); the seed phrase is your only safety net.
+- x86_64 only. The aarch64 build is not viable yet (Rust/C++ crypto bindings need a native cross-compile; QEMU-emulated builds segfault).
 
 ## Repository layout
 
 - `umbrel-app.yml` — app manifest (manifestVersion 1)
 - `docker-compose.yml` — single service, data in `${APP_DATA_DIR}/data`
-- `icon.svg` — copied from the upstream/package repo
+- `icon.svg`, `scruple-logo*.svg` — from the upstream/package repo
 
 ## Pinning
 
@@ -54,3 +112,18 @@ image: ghcr.io/turkeynostr/scruple:v0.1.0@sha256:<digest>
 Umbrel users install this by adding a third-party store URL in
 **Settings → App Store**. Publish this repo, then share the store URL from
 the Umbrel dashboard once the store is registered.
+
+## Acknowledgements
+
+This package stands on the work of others — thank you:
+
+- **[Scruple](https://github.com/scruple-money/scruple)** — the coin, the node, the CLI, and the desktop GUI this package wraps. All heavy lifting is theirs.
+- **[RandomX](https://github.com/tevador/RandomX)** (tevador) — the proof-of-work; used via `randomx-rs` bindings over its C++ implementation.
+- **[SQIsign](https://github.com/PQClean/sqisign)** — the NIST post-quantum signature scheme; used via the `sqisign-rs` bindings.
+- **[KasmVNC](https://github.com/kasmtech/KasmVNC)** — the X server and websocket streaming client that put the GUI in your browser (clipboard sync, session auth).
+- **[Umbrel](https://umbrel.com)** — the umbrelOS platform this app targets.
+- **[Debian](https://www.debian.org/)** and the **Rust** ecosystem — the base image and toolchain.
+
+## License
+
+[MIT](./LICENSE), matching upstream Scruple — © 2026 Scruple Developers. This repository only adds the Umbrel packaging layer.
