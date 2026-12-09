@@ -14,6 +14,10 @@ jobs:
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # App package lives in scruple/ (community store layout); bare `docker compose`
+      # calls below resolve through this, while merged steps pass -f explicitly.
+      COMPOSE_FILE: scruple/docker-compose.yml
     steps:
       - uses: actions/checkout@v4
 
