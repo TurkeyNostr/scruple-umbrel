@@ -55,7 +55,10 @@ jobs:
           # unauthenticated probe can never confirm the GUI is up.
           for i in $(seq 1 60); do
             sleep 2
-            if curl -s -u "$TEST_USER:$TEST_PASS" http://127.0.0.1:6901/ > /tmp/gui.html; then
+            # creds must match the dummy POST above — empty vars sent to
+            # curl would fail auth repeatedly and trip KasmVNC's IP
+            # blacklist (brute-force protection), 401ing everything after.
+            if curl -s -u 'tester:TestPass123' http://127.0.0.1:6901/ > /tmp/gui.html; then
               grep -q 'KasmVNC' /tmp/gui.html && break
             fi
           done
