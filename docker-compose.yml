@@ -7,7 +7,7 @@ version: "3.7"
 
 services:
   app:
-    image: ghcr.io/turkeynostr/scruple:latest
+    image: ghcr.io/turkeynostr/scruple:latest@sha256:83f4dbe536a3ced3d7c3f0ef18bdee4475a46fdabfc5a6510a13e8e1d12ea53d
     user: "1000:1000"
     init: true
     # unless-stopped, NOT on-failure: the first-run credential form exits 0
