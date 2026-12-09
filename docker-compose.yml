@@ -8,7 +8,10 @@ version: "3.7"
 services:
   app:
     image: ghcr.io/turkeynostr/scruple:latest@sha256:83f4dbe536a3ced3d7c3f0ef18bdee4475a46fdabfc5a6510a13e8e1d12ea53d
-    user: "1000:1000"
+    # Starts as root BY DESIGN: the entrypoint chowns the data volume, then
+    # drops to the unprivileged `scruple` (uid 1000) for every runtime
+    # process. This works regardless of how the host owns the volume —
+    # running `user: "1000:1000"` here crash-loops when /data is root-owned.
     init: true
     # unless-stopped, NOT on-failure: the first-run credential form exits 0
     # after a successful POST so the real GUI starts on the next run.

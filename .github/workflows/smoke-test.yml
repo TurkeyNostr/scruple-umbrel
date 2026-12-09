@@ -22,12 +22,9 @@ jobs:
           APP_DATA_DIR=./data APP_SCRUPLE_IP=172.28.0.10 docker compose config > /dev/null
           python3 -c "import yaml; yaml.safe_load(open('umbrel-app.yml')); print('umbrel-app.yml: YAML OK')"
 
-      - name: Prepare app-data volume (umbreld-equivalent ownership)
-        run: |
-          sudo mkdir -p data
-          sudo chown 1000:1000 data
-
       - name: Start the app (as umbreld would)
+        # Deliberately NO pre-chown: the app-data dir comes up root-owned,
+        # exactly the case the entrypoint's root->runuser flow exists for.
         run: |
           export APP_DATA_DIR=$PWD/data APP_SCRUPLE_IP=172.28.0.10
           docker compose -f docker-compose.yml -f .github/smoke.override.yml up -d
