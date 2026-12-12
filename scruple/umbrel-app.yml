@@ -3,7 +3,7 @@ id: scruple
 category: bitcoin
 icon: https://raw.githubusercontent.com/TurkeyNostr/scruple-umbrel/master/scruple/icon.svg
 name: Scruple
-version: "0.1.1"
+version: "0.1.2"
 tagline: Self-hosted post-quantum node, wallet and solo miner
 description: >-
   Run your own Scruple (XSL) node with the full wallet GUI streamed to your
@@ -19,10 +19,10 @@ description: >-
   open — nothing is auto-generated. Backup means your 24-word seed phrase:
   write it down and keep it offline.
 releaseNotes: >-
-  Upstream v0.0.6: SQIsign non-fork hardening, hardened key memory
-  (zeroization), optional static RPC token for LAN setups, LAN mining
-  improvements, and the new pool-mining UI. Package fixes: chosen
-  login now honored everywhere, robust first-run on fresh volumes.
+  Upstream v0.0.7 — the security hardening release: P0/P1 fixes for the
+  node, RPC, miner and multisig CLI/GUI, deep P2P/chain/wallet/pool/CI
+  hardening, and a streamlined desktop GUI. Existing wallets upgrade in
+  place; your data volume is untouched by the update.
 developer: TurkeyNostr
 website: https://github.com/TurkeyNostr/scruple-startos
 dependencies: []
