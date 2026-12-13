@@ -73,8 +73,11 @@ jobs:
           [ "$code_anon" = 401 ]
           [ "$code_auth" = 200 ]
           # The credential file on the volume must carry exactly the generated login.
-          grep -q "user: $SM_USER" data/data/mainnet/webui-credentials.txt
-          grep -q "password: $SM_PASS" data/data/mainnet/webui-credentials.txt
+          # It is 0600-owned by the container user now (audit INFO fix), so read it
+          # inside the container (DATA_DIR=/data/mainnet there), not the bind mount.
+          CRED="/data/mainnet/webui-credentials.txt"
+          docker compose exec -T app cat "$CRED" | grep -q "user: $SM_USER"
+          docker compose exec -T app cat "$CRED" | grep -q "password: $SM_PASS"
           echo "first-boot GUI: generated credentials accepted, anonymous rejected"
 
       - name: Credential file survives a service restart
