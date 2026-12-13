@@ -39,10 +39,14 @@ services:
       SCRUPLE_MODE: "full"
       # LAN mining gateway (allowlist RPC proxy on 18339). Ships off.
       SCRUPLE_LAN_POOL: "0"
-    # LAN mining gateway for miners on your network (GUI itself is proxied by
-    # umbreld on `port` from umbrel-app.yml — Tor + LAN — no publish needed).
-    ports:
-      - "18339:18339"
+    # LAN mining gateway. COMMENTED OUT by default (audit pass 2, LOW): with
+    # the mapping active, port 18339 is LAN-reachable on every install even
+    # though the gateway is disabled (it answers 403, but the surface is
+    # still exposed). To mine from other machines: enable LAN mining by
+    # setting SCRUPLE_LAN_POOL: "1" above AND uncomment this mapping, then
+    # restart the app.
+    # ports:
+    #   - "18339:18339"
     networks:
       default:
         ipv4_address: $APP_SCRUPLE_IP

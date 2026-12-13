@@ -47,6 +47,11 @@ jobs:
           SM_USER=${PW% *}; SM_PASS=${PW#* }
           echo "SM_USER=$SM_USER" >> "$GITHUB_ENV"
           echo "SM_PASS=$SM_PASS" >> "$GITHUB_ENV"
+          # Mask the generated password so any later log dump can never
+          # print it (audit pass 2, LOW — the Summary step tails the full
+          # service log, which contains the [setup] line with the plaintext
+          # password).
+          echo "::add-mask::$SM_PASS"
           echo "generated login found in log (user=$SM_USER, password hidden)"
 
       - name: Web UI is up on first boot — anonymous rejected, generated credentials accepted
@@ -104,4 +109,6 @@ jobs:
 
       - name: Summary
         if: always()
-        run: docker compose logs app | tail -40 || true
+        # Filter the credential line before dumping — belt to add-mask's
+        # suspenders (audit pass 2, LOW).
+        run: docker compose logs app | sed '/\[setup\] generated web UI login/d' | tail -40 || true

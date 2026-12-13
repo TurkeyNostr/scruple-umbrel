@@ -15,9 +15,11 @@ description: >-
   Optional LAN mining gateway lets other machines on your network contribute
   hashrate to your own wallet without exposing your RPC cookie.
 
-  Your wallets live on this device. Your web login is chosen by you on first
-  open — nothing is auto-generated. Backup means your 24-word seed phrase:
-  write it down and keep it offline.
+  Your wallets live on this device. Your web login is generated automatically
+  on first start — the interface is password-protected from its very first
+  boot. Read the generated password in the app's service log ("Logs" in the
+  app menu), or preset it with the SCRUPLE_WEBUI_PASS environment variable.
+  Backup means your 24-word seed phrase: write it down and keep it offline.
 releaseNotes: >-
   Upstream v0.0.7 — the security hardening release: P0/P1 fixes for the
   node, RPC, miner and multisig CLI/GUI, deep P2P/chain/wallet/pool/CI

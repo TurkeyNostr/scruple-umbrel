@@ -9,6 +9,9 @@ services:
   app:
     ports:
       - "127.0.0.1:6901:6901"
+      # The shipped compose no longer publishes 18339 by default (audit pass
+      # 2); publish it here so the smoke test can probe the gateway.
+      - "127.0.0.1:18339:18339"
 networks:
   default:
     ipam:

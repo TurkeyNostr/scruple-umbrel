@@ -39,8 +39,8 @@
 
 The same container image that ships in the [StartOS package](https://github.com/TurkeyNostr/scruple-startos), running:
 
-1. `scruple-gui` under KasmVNC + openbox — the real desktop wallet GUI (embedded full node + wallet + RandomX miner), streamed to your browser through Umbrel's Tor and LAN interfaces. The web session is password-protected with **a login you choose yourself on first open** (a first-run form — nothing is auto-generated) and syncs the clipboard in both directions.
-2. A **LAN mining gateway** (`:18339`) — an allowlisted JSON-RPC proxy so other machines on your network can mine against this node with the stock upstream headless miner (see [LAN Mining](#lan-mining))
+1. `scruple-gui` under KasmVNC + openbox — the real desktop wallet GUI (embedded full node + wallet + RandomX miner), streamed to your browser through Umbrel's Tor and LAN interfaces. The web session is password-protected from its very first boot — **a strong random password is generated on first start** and printed to the app's service log — and syncs the clipboard in both directions.
+2. A **LAN mining gateway** (`:18339`) — an allowlisted JSON-RPC proxy so other machines on your network can mine against this node with the stock upstream headless miner (see [LAN Mining](#lan-mining)). The gateway port is **not published by default** — enable LAN mining by setting `SCRUPLE_LAN_POOL: "1"` and uncommenting the `18339` port mapping in the compose file, then restarting the app
 
 Node RPC stays cookie-authenticated on loopback (`127.0.0.1:18332`); the cookie and the encrypted wallet live on the app's data volume and never leave the device.
 
@@ -59,7 +59,7 @@ https://github.com/TurkeyNostr/scruple-umbrel
 
 "Scruple App Store" then appears alongside the official store — install and update Scruple like any first-party app, no review queue, updates ship whenever we push a new manifest version here.
 
-1. Open the app's web page — you get the **first-time setup form**. Choose your own username and password; saving restarts the app and the wallet GUI appears
+1. Open the app's web page and log in — the username is `scruple` (or your `SCRUPLE_WEBUI_USER`) and the password is the **strong random value generated on first start**, printed to the app's service log (app menu → Logs; look for the `[setup] generated web UI login` line). To choose your own password instead, set the `SCRUPLE_WEBUI_PASS` environment variable before first start
 2. In the GUI: *Create New Wallet* (shows the 24-word recovery phrase exactly once — write it down) or *Import 24-Word Phrase*, then set a passphrase to encrypt it at rest
 3. **Back up your seed phrase on paper.** Umbrel has no per-app backup system — **the mnemonic is the only real backup**
 
@@ -68,7 +68,8 @@ https://github.com/TurkeyNostr/scruple-umbrel
 Turn every idle machine on your LAN into a miner pointed at your Umbrel box — fully local, no shares, no fees, no third party, no patched binaries:
 
 ```bash
-# 1. In the compose file: set SCRUPLE_LAN_POOL=1 and restart the app (ships OFF)
+# 1. In the compose file: set SCRUPLE_LAN_POOL=1 AND uncomment the 18339
+#    port mapping, then restart the app (both ship OFF/unpublished)
 # 2. On any machine on your network (stock upstream CLI):
 scruple mine \
   --continuous \
@@ -84,7 +85,7 @@ The GUI's own mining settings beyond this gateway are upstream Scruple's; this p
 
 ## Health Checks
 
-The app reports ready when the KasmVNC web interface (`:6901`) answers. Until a login is set, the web interface shows the first-run setup form instead of the GUI.
+The app reports ready when the KasmVNC web interface (`:6901`) answers. The web login is generated on first start and printed to the service log; there is no setup form and no unauthenticated window.
 
 ## Backups & Restore
 
