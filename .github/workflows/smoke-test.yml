@@ -1,10 +1,11 @@
 name: Smoke Test
 
-# Installs the pinned image exactly the way umbrelOS would (compose, user
-# 1000:1000, app-data volume, first-run form) and exercises the flows a
-# tester hits: form renders, bad input rejected, chosen login saves, the
-# app restarts itself into the real GUI, BasicAuth accepts the chosen
-# credentials, node + LAN gateway come up.
+# Installs the pinned image exactly the way umbreldOS would (compose, user
+# 1000:1000, app-data volume) and exercises the flows a tester hits: the web
+# UI comes up password-protected on FIRST boot (generated login printed to
+# the service log — no unauthenticated setup window), anonymous requests are
+# rejected, the generated credentials are accepted and survive a restart,
+# node + LAN gateway come up.
 on:
   workflow_dispatch:
 
@@ -34,48 +35,54 @@ jobs:
           docker compose -f scruple/docker-compose.yml -f .github/smoke.override.yml up -d
           docker compose ps
 
-      - name: First-run form renders, rejects bad input
+      - name: Generated login appears in the service log
         run: |
           for i in $(seq 1 30); do
-            curl -sf http://127.0.0.1:6901/ > /tmp/form.html && break
+            LOGS=$(docker compose logs app 2>/dev/null || true)
+            PW=$(printf '%s' "$LOGS" | sed -n 's/.*\[setup\] generated web UI login — user: \([^ ]*\) *password: \([a-z0-9]\{20\}\).*/\1 \2/p' | head -1)
+            [ -n "$PW" ] && break
             sleep 2
           done
-          grep -q 'Scruple — first-time setup' /tmp/form.html
-          echo "form renders OK"
+          [ -n "$PW" ] || { echo "$LOGS" | tail -60; exit 1; }
+          SM_USER=${PW% *}; SM_PASS=${PW#* }
+          echo "SM_USER=$SM_USER" >> "$GITHUB_ENV"
+          echo "SM_PASS=$SM_PASS" >> "$GITHUB_ENV"
+          echo "generated login found in log (user=$SM_USER, password hidden)"
 
-          code=$(curl -s -o /tmp/bad.html -w '%{http_code}' -d 'user=sc&password=abc123&confirm=zzz' http://127.0.0.1:6901/)
-          [ "$code" = 400 ] && grep -q 'Passwords do not match' /tmp/bad.html
-          [ ! -e data/data/mainnet/webui-credentials.txt ]
-          echo "bad input rejected, no credential file written"
-
-      - name: Choose a login — app must restart itself into the GUI
+      - name: Web UI is up on first boot — anonymous rejected, generated credentials accepted
         run: |
-          curl -sf -d 'user=tester&password=TestPass123&confirm=TestPass123' http://127.0.0.1:6901/ | grep -q 'Login saved'
-          grep -q 'password: TestPass123' data/data/mainnet/webui-credentials.txt
-          echo "login saved to volume"
-
-          # setup server exits 0 -> restart policy brings the real GUI up.
           # NOTE: authenticate — the GUI answers 401 to anonymous by design, so an
-          # unauthenticated probe can never confirm the GUI is up.
+          # unauthenticated probe can never confirm the GUI is up. Creds must match
+          # the generated login — empty vars sent to curl would fail auth
+          # repeatedly and trip KasmVNC's IP blacklist (brute-force protection),
+          # 401ing everything after.
           for i in $(seq 1 60); do
             sleep 2
-            # creds must match the dummy POST above — empty vars sent to
-            # curl would fail auth repeatedly and trip KasmVNC's IP
-            # blacklist (brute-force protection), 401ing everything after.
-            if curl -s -u 'tester:TestPass123' http://127.0.0.1:6901/ > /tmp/gui.html; then
-              grep -q 'KasmVNC' /tmp/gui.html && break
-            fi
+            code_auth=$(curl -s -o /tmp/gui.html -w '%{http_code}' -u "$SM_USER:$SM_PASS" http://127.0.0.1:6901/ || true)
+            [ "$code_auth" = 200 ] && grep -q 'KasmVNC' /tmp/gui.html && break
           done
           grep -q 'KasmVNC' /tmp/gui.html || { docker compose logs app | tail -60; exit 1; }
-          echo "real GUI is up after the save-restart"
 
-      - name: Chosen credentials accepted, anonymous rejected
-        run: |
           code_anon=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6901/)
-          code_auth=$(curl -s -o /dev/null -w '%{http_code}' -u 'tester:TestPass123' http://127.0.0.1:6901/)
           echo "anon=$code_anon auth=$code_auth"
           [ "$code_anon" = 401 ]
           [ "$code_auth" = 200 ]
+          # The credential file on the volume must carry exactly the generated login.
+          grep -q "user: $SM_USER" data/data/mainnet/webui-credentials.txt
+          grep -q "password: $SM_PASS" data/data/mainnet/webui-credentials.txt
+          echo "first-boot GUI: generated credentials accepted, anonymous rejected"
+
+      - name: Credential file survives a service restart
+        run: |
+          export APP_DATA_DIR=$PWD/data APP_SCRUPLE_IP=172.28.0.10
+          docker compose -f scruple/docker-compose.yml -f .github/smoke.override.yml restart
+          for i in $(seq 1 60); do
+            sleep 2
+            code_auth=$(curl -s -o /tmp/gui2.html -w '%{http_code}' -u "$SM_USER:$SM_PASS" http://127.0.0.1:6901/ || true)
+            [ "$code_auth" = 200 ] && grep -q 'KasmVNC' /tmp/gui2.html && break
+          done
+          grep -q 'KasmVNC' /tmp/gui2.html || { docker compose logs app | tail -60; exit 1; }
+          echo "login survived the restart — no regeneration, no lock page"
 
       - name: Node and LAN gateway alive
         run: |

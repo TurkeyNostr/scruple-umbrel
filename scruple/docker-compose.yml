@@ -13,12 +13,14 @@ services:
     # process. This works regardless of how the host owns the volume —
     # running `user: "1000:1000"` here crash-loops when /data is root-owned.
     init: true
-    # unless-stopped, NOT on-failure: the first-run credential form exits 0
-    # after a successful POST so the real GUI starts on the next run.
     restart: unless-stopped
     stop_grace_period: 1m
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://127.0.0.1:6901/"]
+      # The web UI answers 401 to anonymous requests BY DESIGN (Basic auth).
+      # `curl -f` would treat that as failure and umbreld would show the app
+      # unhealthy forever. Accept any real HTTP answer (200 or 401); only a
+      # connection failure means down.
+      test: ["CMD", "sh", "-c", "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6901/ | grep -qE '200|401'"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -27,9 +29,12 @@ services:
       - ${APP_DATA_DIR}/data:/data
     environment:
       SCRUPLE_NETWORK: mainnet
-      # First-run browser form: user picks their own web login (nothing
-      # auto-generated). Ignored once a credential file exists on the volume.
-      SCRUPLE_SETUP_FORM: "1"
+      # Web UI login: a strong random password is generated on first start
+      # and printed to the service log (Wasabi StartOS-package style — the
+      # web UI is password-protected from its very first boot, no unauth
+      # setup window). Set SCRUPLE_WEBUI_PASS here to choose your own;
+      # SCRUPLE_WEBUI_USER defaults to "scruple". Ignored once a credential
+      # file exists on the volume.
       # Storage mode: full | prune | txindex
       SCRUPLE_MODE: "full"
       # LAN mining gateway (allowlist RPC proxy on 18339). Ships off.
