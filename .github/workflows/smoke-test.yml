@@ -74,8 +74,14 @@ jobs:
           [ "$code_auth" = 200 ]
           # The credential file on the volume must carry exactly the generated login.
           # It is 0600-owned by the container user now (audit INFO fix), so read it
-          # inside the container (DATA_DIR=/data/mainnet there), not the bind mount.
-          CRED="/data/mainnet/webui-credentials.txt"
+          # inside the container, not the bind mount. Since scruple-startos c1ce551
+          # (v0.1.4) the file lives at the volume ROOT (/data/webui-credentials.txt);
+          # pre-0.1.4 images kept it in the network subdir — read whichever the
+          # running image actually wrote, and say which path was found.
+          CRED=/data/webui-credentials.txt
+          docker compose exec -T app sh -c "[ -f '$CRED' ]" 2>/dev/null \
+            || CRED=/data/mainnet/webui-credentials.txt
+          echo "credential file: $CRED"
           docker compose exec -T app cat "$CRED" | grep -q "user: $SM_USER"
           docker compose exec -T app cat "$CRED" | grep -q "password: $SM_PASS"
           echo "first-boot GUI: generated credentials accepted, anonymous rejected"
