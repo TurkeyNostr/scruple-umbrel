@@ -40,8 +40,10 @@ services:
       # and printed to the service log (Wasabi StartOS-package style — the
       # web UI is password-protected from its very first boot, no unauth
       # setup window). Set SCRUPLE_WEBUI_PASS here to choose your own;
-      # SCRUPLE_WEBUI_USER defaults to "scruple". Ignored once a credential
-      # file exists on the volume.
+      # SCRUPLE_WEBUI_USER defaults to "scruple". Note: an env-provided
+      # password OVERWRITES the credential file on every boot (it does not
+      # get ignored after first boot) — leave it unset to use the random
+      # generated login.
       # Storage mode: full | prune | txindex
       SCRUPLE_MODE: "full"
       # LAN mining gateway (allowlist RPC proxy on 18339). Ships off.

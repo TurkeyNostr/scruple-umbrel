@@ -3,7 +3,7 @@ id: scruple
 category: bitcoin
 icon: https://raw.githubusercontent.com/TurkeyNostr/scruple-umbrel/master/scruple/icon.svg
 name: Scruple
-version: "0.1.2"
+version: "0.1.3"
 tagline: Self-hosted post-quantum node, wallet and solo miner
 description: >-
   Run your own Scruple (XSL) node with the full wallet GUI streamed to your
