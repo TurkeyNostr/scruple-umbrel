@@ -16,15 +16,22 @@ services:
     restart: unless-stopped
     stop_grace_period: 1m
     healthcheck:
-      # The web UI answers 401 to anonymous requests BY DESIGN (Basic auth).
-      # `curl -f` would treat that as failure and umbreld would show the app
-      # unhealthy forever. Accept any real HTTP answer (200 or 401); only a
-      # connection failure means down.
-      test: ["CMD", "sh", "-c", "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6901/ | grep -qE '200|401'"]
+      # Two-part honest health check:
+      # 1. Web UI answers 401 to anonymous requests BY DESIGN (Basic auth).
+      #    `curl -f` would treat that as failure, so accept any real HTTP
+      #    answer (200 or 401); only a connection failure means down.
+      # 2. The XSL node's loopback RPC (127.0.0.1:18332) must ACCEPT
+      #    connections — proves the backend (scruple-gui + node) is
+      #    actually up, not just the streamed-desktop web server. A
+      #    container that serves the login page over a dead node is NOT
+      #    healthy.
+      # start_period gives a fresh install time for first boot
+      # provisioning + node startup; failures inside it don't count.
+      test: ["CMD", "sh", "-c", "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6901/ | grep -qE '200|401' && python3 -c 'import socket; socket.create_connection((\"127.0.0.1\", 18332), 3).close()'"]
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 60s
+      start_period: 15m
     volumes:
       - ${APP_DATA_DIR}/data:/data
     environment:
