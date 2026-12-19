@@ -47,9 +47,16 @@ Node RPC stays cookie-authenticated on loopback (`127.0.0.1:18332`); the cookie 
 ## Installation & First Run
 
 ```bash
-# Bare umbrelOS box (no store):
-cd scruple && docker compose up -d
+# Plain Docker (any host, no umbreld):
+docker compose -f compose.bare.yml up -d
+# web UI: http://127.0.0.1:6901 — login is generated on first start,
+# printed to the log: docker compose -f compose.bare.yml logs -f | grep '[setup] generated'
 ```
+
+`compose.bare.yml` is self-contained (loopback-only web port, data in `./data`, no
+umbreld-provided variables). The `scruple/docker-compose.yml` is NOT usable on a
+plain host: it depends on umbreld-injected `APP_DATA_DIR` / `APP_SCRUPLE_IP` and
+the umbreld web-UI reverse proxy.
 
 **Or install it as a proper app:** this repo is a complete Umbrel **community app store** (root `umbrel-app-store.yml` + `scruple/` app package). In umbrelOS: *Settings → App Store → Add Store* and enter:
 

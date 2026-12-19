@@ -33,7 +33,9 @@ services:
       retries: 5
       start_period: 15m
     volumes:
-      - ${APP_DATA_DIR}/data:/data
+      # Umbrel sets APP_DATA_DIR (umbreld-managed app storage). Bare-docker
+      # users get ./data next to the compose file instead — never a bare /data.
+      - ${APP_DATA_DIR:-./data}/data:/data
     environment:
       SCRUPLE_NETWORK: mainnet
       # Web UI login: a strong random password is generated on first start
@@ -56,6 +58,12 @@ services:
     # restart the app.
     # ports:
     #   - "18339:18339"
+    # Web UI. Also COMMENTED OUT: umbreld reverse-proxies 6901 inside Umbrel,
+    # so publishing it there would double-expose the login page. Bare-docker
+    # users MUST uncomment it (loopback-only by default — never 0.0.0.0 for
+    # a plain-HTTP Basic-auth UI) or the web UI is unreachable.
+    # ports:
+    #   - "127.0.0.1:6901:6901"
     networks:
       default:
         ipv4_address: $APP_SCRUPLE_IP

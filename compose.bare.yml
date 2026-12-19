@@ -1,0 +1,50 @@
+# Scruple — plain Docker (outside umbreld).
+#
+# The umbrel/docker-compose.yml is written for umbreld, which injects
+# APP_DATA_DIR, the app network's static IP (APP_SCRUPLE_IP), and the web-UI
+# reverse proxy. None of that exists on a plain host — Penny Circuit's note
+# (2026-12-21) was right that `docker compose up` on the umbrel file breaks:
+# volume resolving to host /data, no published web port, empty static IP.
+#
+# This file is self-contained: no APP_* variables, loopback-only web UI,
+# data in ./data next to this file. The image is the SAME one the StartOS
+# package and the Umbrel app ship.
+#
+#   docker compose -f compose.bare.yml up -d
+#   docker compose -f compose.bare.yml logs -f | grep '[setup] generated'
+#   # → http://127.0.0.1:6901 (login printed to the log, or preset
+#   #   SCRUPLE_WEBUI_PASS before first start)
+#
+# PIN: replace :latest with the digest of the release you verified —
+# see README "Pinning".
+version: "3.7"
+
+services:
+  app:
+    image: ghcr.io/turkeynostr/scruple:latest
+    # Starts as root BY DESIGN (entrypoint chowns the volume, then drops to
+    # the unprivileged `scruple` user for every runtime process).
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 1m
+    healthcheck:
+      # Web UI must answer real HTTP (200 or 401; 401 = Basic auth working)
+      # AND the node's loopback RPC must accept connections.
+      test: ["CMD", "sh", "-c", "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:6901/ | grep -qE '200|401' && python3 -c 'import socket; socket.create_connection((\"127.0.0.1\", 18332), 3).close()'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15m
+    volumes:
+      - ./data:/data
+    environment:
+      SCRUPLE_NETWORK: mainnet
+      SCRUPLE_MODE: "full" # full | prune | txindex
+      # Ships OFF. Set to "1" AND add the 18339 mapping below, then restart.
+      SCRUPLE_LAN_POOL: "0"
+    ports:
+      # Web UI — LOOPBACK ONLY. This is a plain-HTTP Basic-auth UI: never
+      # publish it on 0.0.0.0. Reach it over SSH forwarding if remote.
+      - "127.0.0.1:6901:6901"
+      # LAN mining gateway — uncomment ONLY together with SCRUPLE_LAN_POOL: "1".
+      # - "18339:18339"
